@@ -30,8 +30,5 @@ export const data = [
         issue:"street 24 south",
         image:"https://cdn-icons-png.flaticon.com/512/219/219988.png",
     },
-    {
-        
-        issue: "company accounting"
-    },
+  
 ]

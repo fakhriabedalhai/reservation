@@ -1,7 +1,17 @@
 import { useRouter } from 'expo-router';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-const Card = (props) => {
+type CardProps = {
+  numberphone: string;
+  clientName: string;
+  address: string;
+  issue: string;
+  image: string;
+  time?: string;
+  date?: string;
+};
+
+const Card = (props: CardProps) => {
   const navigation = useRouter();
 
   const pressCard = () => {
