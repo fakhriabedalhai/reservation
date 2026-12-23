@@ -1,8 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -26,14 +24,13 @@ type Appointment = {
   time: string;
   date: string;
   status: 'confirmed' | 'pending';
-  image: string;
 };
 
-const appointments: Appointment[] = [
-  { id: 1, clientName: 'תאמר חסון', numberphone: '050-6863600', service: 'ייעוץ ומעקב', address: 'טירה', time: '09:00', date: '16 דצמבר', status: 'confirmed', image: 'https://i.pravatar.cc/150?img=12' },
-  { id: 2, clientName: 'איהאב נימר', numberphone: '050-5965242', service: 'טיפול מקצועי', address: 'טירה', time: '10:30', date: '16 דצמבר', status: 'confirmed', image: 'https://i.pravatar.cc/150?img=11' },
-  { id: 3, clientName: 'נור עביד', numberphone: '052-6031972', service: 'פגישת תכנון', address: 'באקה אל-גרביה', time: '12:15', date: '16 דצמבר', status: 'pending', image: 'https://i.pravatar.cc/150?img=47' },
-  { id: 4, clientName: 'מוהנד עואד', numberphone: '052-3080365', service: 'בדיקה תקופתית', address: 'טירה', time: '16:00', date: '16 דצמבר', status: 'confirmed', image: 'https://i.pravatar.cc/150?img=33' },
+const initialAppointments: Appointment[] = [
+  { id: 1, clientName: 'תאמר עבד אלחי', numberphone: '050-6863600', service: 'ייעוץ חשבונאי', address: 'טירה', time: '09:00', date: '16 דצמבר', status: 'confirmed' },
+  { id: 2, clientName: 'איהאב חאסקיה', numberphone: '050-5965242', service: 'הכנת דוחות', address: 'טירה', time: '10:30', date: '16 דצמבר', status: 'confirmed' },
+  { id: 3, clientName: 'נור אבו ראדי', numberphone: '052-6031972', service: 'פגישת מעקב חשבונאית', address: 'טירה', time: '12:15', date: '16 דצמבר', status: 'pending' },
+  { id: 4, clientName: 'מוהנד חאסקיה', numberphone: '052-3080365', service: 'ייעוץ חשבונאי', address: 'טירה', time: '16:00', date: '16 דצמבר', status: 'confirmed' },
 ];
 
 const tabs: { key: Tab; label: string; icon: keyof typeof Feather.glyphMap }[] = [
@@ -43,24 +40,58 @@ const tabs: { key: Tab; label: string; icon: keyof typeof Feather.glyphMap }[] =
   { key: 'profile', label: 'פרופיל', icon: 'user' },
 ];
 
+const bookingDates = [
+  { day: 'א', date: '14' }, { day: 'ב', date: '15' }, { day: 'ג', date: '16' },
+  { day: 'ד', date: '17' }, { day: 'ה', date: '18' }, { day: 'ו', date: '19' }, { day: 'ש', date: '20' },
+];
+
+const bookingSlots = [
+  '08:30', '09:00', '09:30', '10:00', '10:30', '11:00',
+  '11:30', '12:00', '12:30', '13:00', '13:30', '14:00',
+  '14:30', '15:00', '15:30', '16:00', '16:30', '17:00',
+];
+
+const bookingServices = ['ייעוץ חשבונאי', 'הכנת דוחות', 'פגישת מעקב חשבונאית'];
+const bookingProviders = [
+  { name: 'תאמר עבד אלחי', phone: '050-6863600' },
+  { name: 'איהאב חאסקיה', phone: '050-5965242' },
+  { name: 'נור אבו ראדי', phone: '052-6031972' },
+  { name: 'מוהנד חאסקיה', phone: '052-3080365' },
+];
+
 export default function Index() {
-  const router = useRouter();
   const { width } = useWindowDimensions();
   const [activeTab, setActiveTab] = useState<Tab>('home');
+  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
   const [language, setLanguage] = useState<Language>('he');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
   const [selectedClient, setSelectedClient] = useState<Appointment | null>(null);
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(2);
+  const [selectedTime, setSelectedTime] = useState('10:00');
+  const [selectedProvider, setSelectedProvider] = useState(0);
+  const [selectedService, setSelectedService] = useState(0);
+  const [bookingName, setBookingName] = useState('');
+  const [bookingPhone, setBookingPhone] = useState('');
+  const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [smsStatus, setSmsStatus] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'not_configured'>('idle');
 
   const filteredAppointments = useMemo(() => appointments.filter((item) => {
     const matchesSearch = `${item.clientName} ${item.numberphone} ${item.service}`.includes(search);
     const matchesFilter = filter === 'all' || item.status === filter;
     return matchesSearch && matchesFilter;
-  }), [search, filter]);
+  }), [appointments, search, filter]);
 
   const openAppointment = (item: Appointment) => setSelectedClient(item);
 
-  const openCalendar = () => router.push({ pathname: '/Page2', params: { language } });
+  const openCalendar = () => {
+    setSmsStatus('idle');
+    setBookingConfirmed(false);
+    setBookingName(bookingProviders[selectedProvider].name);
+    setBookingPhone(bookingProviders[selectedProvider].phone);
+    setBookingOpen(true);
+  };
 
   return (
     <SafeAreaView style={[styles.safe, { direction: language === 'en' ? 'ltr' : 'rtl' }]}>
@@ -76,7 +107,7 @@ export default function Index() {
               <View style={styles.hero}>
                 <View style={styles.heroText}>
                   <Text style={styles.eyebrow}>{copy[language].eyebrow}</Text>
-                  <Text style={styles.heroTitle}>{copy[language].goodMorning}, יוסי</Text>
+                  <Text style={styles.heroTitle}>{copy[language].goodMorning}, תאמר</Text>
                   <Text style={styles.heroSubtitle}>{copy[language].heroSubtitle}</Text>
                 </View>
                 <Pressable style={styles.primaryButton} onPress={openCalendar}>
@@ -86,9 +117,9 @@ export default function Index() {
               </View>
 
               <View style={styles.statsRow}>
-                <StatCard icon="calendar" value="12" label={copy[language].monthlyAppointments} accent="#E9DDFF" />
-                <StatCard icon="check-circle" value="8" label={copy[language].completed} accent="#DDF4EA" />
-                <StatCard icon="clock" value="3" label={copy[language].pending} accent="#FFE5CF" />
+                <StatCard icon="calendar" value={String(appointments.length)} label={copy[language].monthlyAppointments} accent="#E9DDFF" />
+                <StatCard icon="check-circle" value={String(appointments.filter((item) => item.status === 'confirmed').length)} label={copy[language].completed} accent="#DDF4EA" />
+                <StatCard icon="clock" value={String(appointments.filter((item) => item.status === 'pending').length)} label={copy[language].pending} accent="#FFE5CF" />
               </View>
 
               <View style={styles.sectionHeader}>
@@ -126,7 +157,7 @@ export default function Index() {
             </>
           )}
 
-          {activeTab === 'calendar' && <CalendarPanel onNew={openCalendar} language={language} />}
+          {activeTab === 'calendar' && <CalendarPanel onNew={openCalendar} language={language} appointments={appointments} />}
           {activeTab === 'clients' && (
             <ClientsPanel search={search} appointments={appointments} onSelect={openAppointment} language={language} />
           )}
@@ -156,7 +187,6 @@ export default function Index() {
             {selectedClient && (
               <>
                 <View style={styles.modalHandle} />
-                <Image source={{ uri: selectedClient.image }} style={styles.modalAvatar} />
                 <Text style={styles.modalName}>{selectedClient.clientName}</Text>
                 <Text style={styles.modalService}>{selectedClient.service}</Text>
                 <View style={styles.modalDetails}>
@@ -174,6 +204,218 @@ export default function Index() {
             )}
           </Pressable>
         </Pressable>
+      </Modal>
+
+      <Modal visible={bookingOpen} transparent animationType="slide" onRequestClose={() => setBookingOpen(false)}>
+        <View style={styles.bookingBackdrop}>
+          <View style={styles.bookingCard}>
+            <View style={styles.modalHandle} />
+            <View style={styles.bookingHeader}>
+              <Pressable style={styles.bookingClose} onPress={() => setBookingOpen(false)}>
+                <Feather name="x" size={20} color="#4A404F" />
+              </Pressable>
+              <Text style={styles.bookingTitle}>{copy[language].bookingTitle}</Text>
+              <View style={{ width: 40 }} />
+            </View>
+            {bookingConfirmed ? (
+              <View style={styles.bookingSuccess}>
+                <View style={styles.successIcon}><Feather name="check" size={30} color="#fff" /></View>
+                <Text style={styles.successTitle}>{copy[language].successTitle}</Text>
+                <Text style={styles.successText}>{copy[language].successText}</Text>
+                {smsStatus === 'sending' ? (
+                  <Text style={styles.smsStatus}>جارٍ إرسال إشعار SMS…</Text>
+                ) : smsStatus === 'sent' ? (
+                  <Text style={styles.smsStatus}>تم إرسال الإشعار إلى رقم العميل.</Text>
+                ) : smsStatus === 'not_configured' ? (
+                  <Text style={styles.smsStatus}>تم الحجز، لكن Twilio غير مكوّن بعد.</Text>
+                ) : smsStatus === 'failed' ? (
+                  <Text style={styles.smsStatus}>تم الحجز، تعذر إرسال إشعار SMS.</Text>
+                ) : null}
+                <Pressable
+                  style={styles.bookingConfirm}
+                  onPress={() => {
+                    setBookingConfirmed(false);
+                    setBookingOpen(false);
+                  }}>
+                  <Text style={styles.bookingConfirmText}>{copy[language].backToDashboard}</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.bookingContent}>
+                <Text style={styles.bookingSection}>{copy[language].chooseDate}</Text>
+                <View style={styles.bookingDates}>
+                  {bookingDates.map((item, index) => (
+                    <Pressable
+                      key={item.date}
+                      onPress={() => {
+                        setSelectedDate(index);
+                        if (index === 5 || index === 6) {
+                          const [hours, minutes] = selectedTime.split(':').map(Number);
+                          const value = hours * 60 + minutes;
+                          if (value >= 660 && value <= 960) setSelectedTime('10:30');
+                        }
+                      }}
+                      style={[styles.bookingDay, selectedDate === index && styles.bookingDayActive]}>
+                      <Text style={[styles.bookingDayName, selectedDate === index && styles.bookingDayNameActive]}>{item.day}</Text>
+                      <Text style={[styles.bookingDayDate, selectedDate === index && styles.bookingDayDateActive]}>{item.date}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Text style={styles.bookingSection}>{copy[language].chooseTime}</Text>
+                <View style={styles.bookingSlots}>
+                  {bookingSlots.map((slot) => {
+                    const blocked = (selectedDate === 5 || selectedDate === 6) &&
+                      (() => {
+                        const [hours, minutes] = slot.split(':').map(Number);
+                        const value = hours * 60 + minutes;
+                        return value >= 660 && value <= 960;
+                      })();
+                    return (
+                      <Pressable
+                        key={slot}
+                        disabled={blocked}
+                        onPress={() => setSelectedTime(slot)}
+                        style={[
+                          styles.bookingSlot,
+                          selectedTime === slot && styles.bookingSlotActive,
+                          blocked && styles.bookingSlotDisabled,
+                        ]}>
+                        <Text style={[
+                          styles.bookingSlotText,
+                          selectedTime === slot && styles.bookingSlotTextActive,
+                          blocked && styles.bookingSlotTextDisabled,
+                        ]}>{slot}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Text style={styles.bookingSection}>{copy[language].chooseProvider}</Text>
+                <View style={styles.bookingOptions}>
+                  {bookingProviders.map((provider, index) => (
+                    <Pressable
+                      key={provider.name}
+                      onPress={() => {
+                        setSelectedProvider(index);
+                        setBookingName(provider.name);
+                        setBookingPhone(provider.phone);
+                      }}
+                      style={[styles.bookingOption, selectedProvider === index && styles.bookingOptionActive]}>
+                      <Text style={[styles.bookingOptionText, selectedProvider === index && styles.bookingOptionTextActive]}>{provider.name}</Text>
+                      <View style={[styles.radio, selectedProvider === index && styles.radioActive]} />
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Text style={styles.bookingSection}>{copy[language].chooseService}</Text>
+                <View style={styles.bookingOptions}>
+                  {bookingServices.map((service, index) => (
+                    <Pressable
+                      key={service}
+                      onPress={() => setSelectedService(index)}
+                      style={[styles.bookingOption, selectedService === index && styles.bookingOptionActive]}>
+                      <Text style={[styles.bookingOptionText, selectedService === index && styles.bookingOptionTextActive]}>{service}</Text>
+                      <View style={[styles.radio, selectedService === index && styles.radioActive]} />
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Text style={styles.bookingSection}>{copy[language].clientDetails}</Text>
+                <View style={styles.bookingForm}>
+                  <TextInput
+                    value={bookingName}
+                    onChangeText={setBookingName}
+                    placeholder={copy[language].fullName}
+                    placeholderTextColor="#AAA2AD"
+                    style={styles.bookingInput}
+                  />
+                  <TextInput
+                    value={bookingPhone}
+                    onChangeText={setBookingPhone}
+                    placeholder={copy[language].phoneNumber}
+                    placeholderTextColor="#AAA2AD"
+                    style={styles.bookingInput}
+                    keyboardType="phone-pad"
+                  />
+                </View>
+
+                <Pressable
+                  style={styles.bookingConfirm}
+                  onPress={async () => {
+                    const blocked = (selectedDate === 5 || selectedDate === 6) &&
+                      (() => {
+                        const [hours, minutes] = selectedTime.split(':').map(Number);
+                        const value = hours * 60 + minutes;
+                        return value >= 660 && value <= 960;
+                      })();
+                    if (blocked) return;
+                    if (!bookingPhone.trim()) {
+                      setAppointments((current) => [
+                        ...current,
+                        {
+                          id: Date.now(),
+                          clientName: bookingName.trim() || copy[language].fullName,
+                          numberphone: '—',
+                          service: bookingServices[selectedService],
+                          address: 'טירה',
+                          time: selectedTime,
+                          date: `${bookingDates[selectedDate].date} דצמבר`,
+                          status: 'pending',
+                        },
+                      ]);
+                      setSmsStatus('failed');
+                      setBookingConfirmed(true);
+                      return;
+                    }
+                    setAppointments((current) => [
+                      ...current,
+                      {
+                        id: Date.now(),
+                        clientName: bookingName.trim() || copy[language].fullName,
+                        numberphone: bookingPhone.trim() || '—',
+                        service: bookingServices[selectedService],
+                        address: 'טירה',
+                        time: selectedTime,
+                        date: `${bookingDates[selectedDate].date} דצמבר`,
+                        status: 'pending',
+                      },
+                    ]);
+                    setSmsStatus('sending');
+                    setBookingConfirmed(true);
+                    const apiUrl = process.env.EXPO_PUBLIC_SMS_API_URL
+                      ? `${process.env.EXPO_PUBLIC_SMS_API_URL}/send-sms`
+                      : '/send-sms';
+                    try {
+                      const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          to: bookingPhone,
+                          name: bookingName.trim(),
+                          date: `${bookingDates[selectedDate].date} דצמבר`,
+                          time: selectedTime,
+                          service: bookingServices[selectedService],
+                        }),
+                      });
+                      if (response.status === 503) {
+                        setSmsStatus('not_configured');
+                      } else if (!response.ok) {
+                        setSmsStatus('failed');
+                      } else {
+                        setSmsStatus('sent');
+                      }
+                    } catch {
+                      setSmsStatus('failed');
+                    }
+                  }}>
+                  <Text style={styles.bookingConfirmText}>{copy[language].confirmAppointment}</Text>
+                  <Feather name="check" size={18} color="#fff" />
+                </Pressable>
+              </ScrollView>
+            )}
+          </View>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -231,7 +473,6 @@ function AppointmentCard({ item, onPress }: { item: Appointment; onPress: () => 
         <Text style={styles.appointmentTime}>{item.time}</Text>
         <View style={[styles.statusDot, item.status === 'confirmed' ? styles.statusConfirmed : styles.statusPending]} />
       </View>
-      <Image source={{ uri: item.image }} style={styles.appointmentAvatar} />
       <View style={styles.appointmentInfo}>
         <Text style={styles.appointmentName}>{item.clientName}</Text>
         <Text style={styles.appointmentService}>{item.service}</Text>
@@ -254,7 +495,7 @@ function Detail({ icon, label }: { icon: keyof typeof Feather.glyphMap; label: s
   );
 }
 
-function CalendarPanel({ onNew, language }: { onNew: () => void; language: Language }) {
+function CalendarPanel({ onNew, language, appointments }: { onNew: () => void; language: Language; appointments: Appointment[] }) {
   const days = [
     { day: 'א', date: '14' }, { day: 'ב', date: '15' }, { day: 'ג', date: '16' },
     { day: 'ד', date: '17' }, { day: 'ה', date: '18' }, { day: 'ו', date: '19' }, { day: 'ש', date: '20' },
@@ -299,7 +540,6 @@ function ClientsPanel({ search, appointments, onSelect, language }: { search: st
       <View style={styles.clientGrid}>
         {filtered.map((item) => (
           <Pressable key={item.id} style={styles.clientCard} onPress={() => onSelect(item)}>
-            <Image source={{ uri: item.image }} style={styles.clientAvatar} />
             <Text style={styles.clientName}>{item.clientName}</Text>
             <Text style={styles.clientPhone}>{item.numberphone}</Text>
             <View style={styles.clientMeta}><Text style={styles.clientMetaText}>4 {copy[language].visits}</Text></View>
@@ -320,8 +560,8 @@ function ProfilePanel({ language }: { language: Language }) {
   return (
     <View>
       <View style={styles.profileHeader}>
-        <View style={styles.profileAvatar}><Text style={styles.profileInitials}>י</Text></View>
-        <View><Text style={styles.profileName}>יוסי כהן</Text><Text style={styles.profileRole}>{copy[language].manager}</Text></View>
+        <View style={styles.profileAvatar}><Text style={styles.profileInitials}>ת</Text></View>
+        <View><Text style={styles.profileName}>תאמר עבד אלחי</Text></View>
       </View>
       <View style={styles.settingsCard}>
         {rows.map(([icon, title, caption]) => (
@@ -380,7 +620,6 @@ const styles = StyleSheet.create({
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusConfirmed: { backgroundColor: '#64B59B' },
   statusPending: { backgroundColor: '#E2A86F' },
-  appointmentAvatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#E9E5EB' },
   appointmentInfo: { flex: 1, alignItems: 'flex-end' },
   appointmentName: { fontSize: 15, fontWeight: '800', color: '#352F38', textAlign: 'right' },
   appointmentService: { fontSize: 12, color: '#817985', marginTop: 3, textAlign: 'right' },
@@ -397,7 +636,6 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(38,30,42,0.42)', justifyContent: 'flex-end', alignItems: 'center' },
   modalCard: { width: '100%', maxWidth: 520, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: '#FFFFFF', alignItems: 'center', paddingHorizontal: 24, paddingTop: 10, paddingBottom: 26 },
   modalHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#DDD6DF', marginBottom: 18 },
-  modalAvatar: { width: 74, height: 74, borderRadius: 37 },
   modalName: { marginTop: 10, fontSize: 20, fontWeight: '800', color: '#342F38' },
   modalService: { marginTop: 4, fontSize: 13, color: '#928995' },
   modalDetails: { width: '100%', marginTop: 18, borderRadius: 16, backgroundColor: '#F7F4F8', paddingVertical: 8 },
@@ -427,7 +665,6 @@ const styles = StyleSheet.create({
   timelineService: { fontSize: 12, color: '#958C99', marginTop: 4 },
   clientGrid: { marginTop: 18, flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 10 },
   clientCard: { width: '48%', maxWidth: 210, height: 180, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#EEEAF0', alignItems: 'center', justifyContent: 'center' },
-  clientAvatar: { width: 68, height: 68, borderRadius: 34 },
   clientName: { marginTop: 8, fontSize: 14, fontWeight: '800', color: '#403746' },
   clientPhone: { marginTop: 4, fontSize: 11, color: '#948D98' },
   clientMeta: { marginTop: 8, height: 24, borderRadius: 12, backgroundColor: '#F0EBF1', paddingHorizontal: 10, justifyContent: 'center' },
@@ -436,11 +673,47 @@ const styles = StyleSheet.create({
   profileAvatar: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#E4D1A5', alignItems: 'center', justifyContent: 'center' },
   profileInitials: { fontSize: 28, fontWeight: '900', color: '#44364A' },
   profileName: { color: '#fff', fontSize: 19, fontWeight: '800', textAlign: 'right' },
-  profileRole: { color: '#CFC5D2', fontSize: 12, marginTop: 5, textAlign: 'right' },
   settingsCard: { marginTop: 12, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#EEEAF0', paddingHorizontal: 12 },
   settingsRow: { height: 76, flexDirection: 'row-reverse', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: '#F1EDF2' },
   settingsIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1EDF2', alignItems: 'center', justifyContent: 'center' },
   settingsText: { flex: 1, alignItems: 'flex-end' },
   settingsTitle: { fontSize: 14, fontWeight: '800', color: '#453D48' },
   settingsCaption: { fontSize: 11, color: '#9A929E', marginTop: 3 },
+  bookingBackdrop: { flex: 1, backgroundColor: 'rgba(38,30,42,0.42)', justifyContent: 'flex-end', alignItems: 'center' },
+  bookingCard: { width: '100%', maxWidth: 620, height: '92%', borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: '#FFFFFF', alignItems: 'center', paddingTop: 10 },
+  bookingHeader: { height: 54, width: '100%', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bookingClose: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1EDF2', alignItems: 'center', justifyContent: 'center' },
+  bookingTitle: { fontSize: 18, fontWeight: '800', color: '#3A323E', textAlign: 'center' },
+  bookingContent: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 36 },
+  bookingSection: { width: '100%', marginTop: 18, marginBottom: 9, fontSize: 15, fontWeight: '800', color: '#423747', textAlign: 'right' },
+  bookingDates: { height: 82, borderRadius: 18, backgroundColor: '#F7F4F8', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-around' },
+  bookingDay: { width: 44, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  bookingDayActive: { backgroundColor: '#3A2F40' },
+  bookingDayName: { fontSize: 11, color: '#AAA2AC' },
+  bookingDayNameActive: { color: '#DDD5E0' },
+  bookingDayDate: { fontSize: 15, fontWeight: '800', color: '#514857' },
+  bookingDayDateActive: { color: '#fff' },
+  bookingSlots: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  bookingSlot: { width: '23%', minWidth: 72, height: 44, borderRadius: 13, backgroundColor: '#F7F4F8', borderWidth: 1, borderColor: '#ECE7EF', alignItems: 'center', justifyContent: 'center' },
+  bookingSlotActive: { backgroundColor: '#A98E4F', borderColor: '#A98E4F' },
+  bookingSlotDisabled: { opacity: 0.45 },
+  bookingSlotText: { fontSize: 13, fontWeight: '700', color: '#64596A' },
+  bookingSlotTextActive: { color: '#fff' },
+  bookingSlotTextDisabled: { color: '#AAA2AD', textDecorationLine: 'line-through' },
+  bookingOptions: { gap: 8 },
+  bookingOption: { height: 56, borderRadius: 14, borderWidth: 1, borderColor: '#ECE7EF', backgroundColor: '#fff', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14 },
+  bookingOptionActive: { borderColor: '#A98E4F', backgroundColor: '#FFFDF7' },
+  bookingOptionText: { fontSize: 14, fontWeight: '800', color: '#4A404F', textAlign: 'right' },
+  bookingOptionTextActive: { color: '#3A2F40' },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: '#C6BEC8' },
+  radioActive: { borderColor: '#A98E4F', backgroundColor: '#A98E4F' },
+  bookingForm: { borderRadius: 16, backgroundColor: '#F7F4F8', paddingHorizontal: 12 },
+  bookingInput: { height: 52, borderBottomWidth: 1, borderBottomColor: '#ECE7EF', textAlign: 'right', color: '#423747', fontSize: 14 },
+  bookingConfirm: { height: 54, width: '100%', marginTop: 20, borderRadius: 16, backgroundColor: '#3A2F40', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bookingConfirmText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  bookingSuccess: { flex: 1, alignItems: 'center', justifyContent: 'center', width: '100%', paddingHorizontal: 24 },
+  successIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#62A98F', alignItems: 'center', justifyContent: 'center' },
+  successTitle: { marginTop: 14, fontSize: 20, fontWeight: '800', color: '#403746' },
+  successText: { marginTop: 7, fontSize: 12, color: '#938A96', textAlign: 'center' },
+  smsStatus: { marginTop: 10, fontSize: 12, fontWeight: '700', color: '#6D5A72', textAlign: 'center' },
 });
